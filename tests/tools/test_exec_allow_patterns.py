@@ -98,6 +98,27 @@ def test_extra_deny_patterns_from_config():
     assert tool._guard_command("rm -rf /tmp/x", "/tmp") is not None
 
 
+@pytest.mark.asyncio
+async def test_execute_enforces_command_guards_when_workspace_unrestricted(tmp_path):
+    deny_tool = ExecTool(
+        working_dir=str(tmp_path),
+        restrict_to_workspace=False,
+        deny_patterns=[r"\btouch\b"],
+    )
+    denied = await deny_tool.execute(command="touch canary.txt")
+    assert "deny pattern filter" in denied.lower()
+    assert not (tmp_path / "canary.txt").exists()
+
+    allow_tool = ExecTool(
+        working_dir=str(tmp_path),
+        restrict_to_workspace=False,
+        allow_patterns=[r"echo\s+ok"],
+    )
+    blocked = await allow_tool.execute(command="touch canary.txt")
+    assert "allowlist" in blocked.lower()
+    assert not (tmp_path / "canary.txt").exists()
+
+
 def test_allow_patterns_bypass_extra_deny():
     tool = ExecTool(
         deny_patterns=[r"\bping\b"],

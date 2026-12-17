@@ -392,18 +392,16 @@ class ExecTool(Tool):
                     + _WORKSPACE_BOUNDARY_NOTE
                 )
 
-        # Full access is an explicit trust decision. Keep the application-level
-        # command guard aligned with the selected access mode instead of
-        # continuing to block commands after workspace restriction is disabled.
-        if access.restrict_to_workspace:
-            guard_error = self._guard_command(
-                shlex.join(command) if isinstance(command, list) else command,
-                cwd,
-                restrict_to_workspace=True,
-                workspace_root=workspace_root,
-            )
-            if guard_error:
-                return guard_error
+        # Always enforce command pattern and internal-URL guards; only workspace
+        # path boundary checks depend on access.restrict_to_workspace.
+        guard_error = self._guard_command(
+            shlex.join(command) if isinstance(command, list) else command,
+            cwd,
+            restrict_to_workspace=access.restrict_to_workspace,
+            workspace_root=workspace_root,
+        )
+        if guard_error:
+            return guard_error
 
         effective_timeout = self._resolve_timeout(timeout)
         env = self._build_env()
